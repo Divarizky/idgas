@@ -1,0 +1,12 @@
+{
+  "id": "opencode",
+  "displayName": "OpenCode",
+  "configHome": "~/.config/opencode",
+  "skillsDir": "~/.config/opencode/skills",
+  "hooksDir": "~/.config/opencode/plugins",
+  "commandStyle": "slash-skill",
+  "hookDialect": "opencode-plugin",
+  "supportsSubagents": true,
+  "supportsWorktrees": true,
+  "notes": "Skills follow the Agent Skills directory layout; hooks can be bridged through OpenCode plugins."
+}

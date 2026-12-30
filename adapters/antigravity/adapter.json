@@ -1,0 +1,12 @@
+{
+  "id": "antigravity",
+  "displayName": "Antigravity (agy)",
+  "configHome": "~/.gemini/antigravity",
+  "skillsDir": "~/.gemini/config/skills",
+  "hooksDir": "~/.gemini/config/hooks",
+  "commandStyle": "slash-skill",
+  "hookDialect": "agy-hooks-json",
+  "supportsSubagents": true,
+  "supportsWorktrees": true,
+  "notes": "Supports native skills, subagents, and lifecycle hooks via Antigravity configuration."
+}

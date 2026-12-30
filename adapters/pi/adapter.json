@@ -1,0 +1,12 @@
+{
+  "id": "pi",
+  "displayName": "Pi Coding Agent",
+  "configHome": "~/.pi/agent",
+  "skillsDir": "~/.pi/agent/skills",
+  "hooksDir": "~/.pi/agent/extensions",
+  "commandStyle": "slash-skill",
+  "hookDialect": "pi-extension",
+  "supportsSubagents": true,
+  "supportsWorktrees": true,
+  "notes": "Skills install into the Pi skills directory; optional lifecycle hooks map to Pi extensions."
+}

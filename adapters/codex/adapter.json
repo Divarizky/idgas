@@ -1,0 +1,12 @@
+{
+  "id": "codex",
+  "displayName": "Codex CLI",
+  "configHome": "~/.codex",
+  "skillsDir": "~/.codex/skills",
+  "hooksDir": "~/.codex/hooks",
+  "commandStyle": "prompt-skill",
+  "hookDialect": "codex-hooks",
+  "supportsSubagents": false,
+  "supportsWorktrees": true,
+  "notes": "Best paired with inline or native-worktree backend when native subagent dispatch is unavailable."
+}

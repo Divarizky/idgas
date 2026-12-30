@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+*.log
+.idgas/
+.handoff/
+HANDOFF.json
+DECISIONS.tsv
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template

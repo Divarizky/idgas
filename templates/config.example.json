@@ -1,0 +1,27 @@
+{
+  "version": "0.1.0",
+  "defaultPolicy": "advisory",
+  "roles": {
+    "code": "primary",
+    "reviewer": "independent",
+    "panel": "multi-model",
+    "mechanical": "fast"
+  },
+  "thresholds": {
+    "contextWarningPct": 35,
+    "contextCriticalPct": 25
+  },
+  "backend": "inline",
+  "availableBackends": [
+    "inline",
+    "subagent",
+    "orchest",
+    "native-worktree"
+  ],
+  "features": {
+    "assumptionDelta": true,
+    "secretGuard": true,
+    "injectionScan": true,
+    "decisionLog": true
+  }
+}

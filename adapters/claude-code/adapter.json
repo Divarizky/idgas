@@ -1,0 +1,12 @@
+{
+  "id": "claude-code",
+  "displayName": "Claude Code",
+  "configHome": "~/.claude",
+  "skillsDir": "~/.claude/skills",
+  "hooksDir": "~/.claude/hooks",
+  "commandStyle": "slash-command",
+  "hookDialect": "claude-hooks-json",
+  "supportsSubagents": true,
+  "supportsWorktrees": true,
+  "notes": "Native skills and settings.json hooks support; works with both inline and worktree backends."
+}
