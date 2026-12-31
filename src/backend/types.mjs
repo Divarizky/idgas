@@ -1,6 +1,5 @@
 export const BACKEND_NAMES = Object.freeze([
   "inline",
-  "orchest",
   "native-worktree",
 ]);
 
@@ -14,7 +13,7 @@ export const PRIMITIVES = Object.freeze([
 /**
  * Validate a requested backend identifier.
  * @param {unknown} name
- * @returns {"inline" | "orchest" | "native-worktree"}
+ * @returns {"inline" | "native-worktree"}
  */
 export function validateBackendName(name) {
   if (typeof name !== "string" || name.trim() === "") {

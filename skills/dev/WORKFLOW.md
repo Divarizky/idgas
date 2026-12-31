@@ -63,7 +63,7 @@ Mode interaktif standar untuk sesi kerja kolaboratif dengan pengguna.
 
 ### Autonomous (event-driven/batch worker)
 
-Mode otonom untuk background worker, batch job, event-driven runner (misal worker the-orchest), atau eksekusi batch mandiri.
+Mode otonom untuk background worker, batch job, event-driven runner (misal worker native-worktree IDGAS), atau eksekusi batch mandiri.
 
 - Melewati prompt per-task `(y/n)`: langsung mengambil dan mengeksekusi task eligible berikutnya dari antrean (`### Queue`) secara berurutan hingga queue habis atau terpicu Escape Hatch.
 - Wajib berhenti di [HITL Safety Checkpoint](#safety-checkpoint) untuk aksi-aksi yang bersifat state-changing dan irreversible (misalnya push remote git, penghapusan file/data kritis, modifikasi issue GitHub publik bila membutuhkan konfirmasi, atau aksi berisiko tinggi).

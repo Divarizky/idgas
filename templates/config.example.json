@@ -14,8 +14,6 @@
   "backend": "inline",
   "availableBackends": [
     "inline",
-    "subagent",
-    "orchest",
     "native-worktree"
   ],
   "features": {

@@ -1,6 +1,16 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
+import {
+  initChannel,
+  writeChannelFile,
+} from "../runtime/channel.mjs";
+import { buildValidationFailureMessage } from "../runtime/escalation.mjs";
+import {
+  createTask,
+  getTask,
+  updateTaskState,
+} from "../runtime/tasks.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -24,12 +34,17 @@ export function resolveSafeWorktreePath(baseDir, targetPath) {
 }
 
 /**
- * Lightweight native git worktree backend using `execFile("git", ...)`.
- * @param {{ cwd?: string, worktreeRoot?: string }} [opts]
+ * Built-in native git worktree backend with integrated task store,
+ * ZTP channel files, and fresh-worker escalation.
+ * @param {{ cwd?: string, worktreeRoot?: string, channelRoot?: string, storePath?: string }} [opts]
  */
 export function createNativeWorktreeBackend(opts = {}) {
   const cwd = opts.cwd ?? process.cwd();
   const worktreeRoot = opts.worktreeRoot ?? path.join(cwd, ".worktrees");
+  const channelRoot = opts.channelRoot ?? path.join(cwd, ".idgas", "channels");
+  const storePath = opts.storePath ?? path.join(cwd, ".idgas", "tasks.json");
+
+  const runtimeOpts = { cwd, channelRoot, storePath };
 
   async function git(args) {
     const { stdout, stderr } = await execFileAsync("git", args, {
@@ -43,6 +58,8 @@ export function createNativeWorktreeBackend(opts = {}) {
     name: "native-worktree",
     cwd,
     worktreeRoot,
+    channelRoot,
+    storePath,
     async probe() {
       try {
         const { stdout } = await git(["--version"]);
@@ -91,36 +108,108 @@ export function createNativeWorktreeBackend(opts = {}) {
       return { ok: true, path: safePath };
     },
     async spawn(task = {}) {
-      const name = task.id ?? `wt-${Date.now()}`;
-      const safePath = resolveSafeWorktreePath(worktreeRoot, name);
+      const id = task.id ?? `wt-${Date.now()}`;
+      const safePath = resolveSafeWorktreePath(worktreeRoot, id);
+      const brief = task.brief ?? task.prompt ?? `# Task ${id}\n`;
+
+      const channel = await initChannel(
+        id,
+        {
+          ...runtimeOpts,
+          brief,
+          status: "pending\n",
+          inbox: "",
+          report: "",
+        }
+      );
+
+      let taskRecord = await getTask(id, runtimeOpts);
+      if (!taskRecord) {
+        taskRecord = await createTask(
+          {
+            id,
+            title: task.title ?? id,
+            metadata: {
+              worktreePath: safePath,
+              channelDir: channel.dir,
+              ...(task.metadata ?? {}),
+            },
+          },
+          runtimeOpts
+        );
+      }
+
       return {
         ok: true,
         backend: "native-worktree",
-        id: name,
-        mode: "worktree-stub",
+        id,
+        mode: "built-in-runtime",
         path: safePath,
-        note: "Call createWorktree() to materialize this isolated worktree.",
+        task: taskRecord,
+        channel,
       };
     },
     async gate(check = {}) {
       const passed = typeof check.passed === "boolean" ? check.passed : true;
-      return {
+      const result = {
         ok: passed,
         backend: "native-worktree",
         name: check.name ?? "worktree-gate",
         status: passed ? "pass" : "fail",
       };
+
+      if (!passed) {
+        const failure = buildValidationFailureMessage({
+          taskId: check.taskId ?? check.id ?? "unknown",
+          checkName: result.name,
+          signature: check.signature ?? "",
+          previousSignatures: check.previousSignatures ?? [],
+          details: check.details ?? "",
+        });
+        result.message = failure.message;
+        result.escalate = failure.escalate;
+        result.count = failure.count;
+      }
+
+      return result;
     },
     async handoff(payload = {}) {
+      const summary = payload.summary ?? "";
+      if (payload.id) {
+        await writeChannelFile(
+          payload.id,
+          "REPORT.md",
+          `${summary}\n`,
+          runtimeOpts
+        );
+        await writeChannelFile(payload.id, "STATUS", "completed\n", runtimeOpts);
+        const existing = await getTask(payload.id, runtimeOpts);
+        if (existing) {
+          if (existing.state === "pending") {
+            await updateTaskState(payload.id, "running", runtimeOpts);
+          }
+          if (existing.state === "pending" || existing.state === "running") {
+            await updateTaskState(payload.id, "completed", runtimeOpts);
+          }
+        }
+      }
       return {
         ok: true,
         backend: "native-worktree",
-        summary: payload.summary ?? "",
+        id: payload.id ?? null,
+        summary,
       };
     },
     async drop(target = {}) {
       if (target.id) {
         const safePath = resolveSafeWorktreePath(worktreeRoot, target.id);
+        const existing = await getTask(target.id, runtimeOpts);
+        if (existing && existing.state !== "completed" && existing.state !== "dropped") {
+          await updateTaskState(target.id, "dropped", {
+            ...runtimeOpts,
+            metadata: { dropReason: target.reason ?? null },
+          });
+        }
         return {
           ok: true,
           backend: "native-worktree",

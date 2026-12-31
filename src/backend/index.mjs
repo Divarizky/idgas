@@ -1,6 +1,5 @@
 import { createInlineBackend } from "./inline.mjs";
 import { createNativeWorktreeBackend } from "./native-worktree.mjs";
-import { createOrchestBackend } from "./orchest.mjs";
 import {
   BACKEND_NAMES,
   assertBackendContract,
@@ -26,9 +25,6 @@ export function createBackend(name = "inline", opts = {}) {
   switch (validName) {
     case "inline":
       instance = createInlineBackend(opts);
-      break;
-    case "orchest":
-      instance = createOrchestBackend(opts);
       break;
     case "native-worktree":
       instance = createNativeWorktreeBackend(opts);

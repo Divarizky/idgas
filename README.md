@@ -8,7 +8,7 @@ IDGAS combines the best parts of structured engineering loops (pstack), low-fric
 
 - **Less prose, more signal:** Prompts and playbooks stay tight, actionable, and verifiable.
 - **Evidence over vibes:** Work does not finish until a real check runs and passes.
-- **Portable across runtimes:** One skill source installs cleanly into Pi, Claude Code, OpenCode, Codex, Antigravity, and Cursor.
+- **Portable across runtimes:** One skill source installs cleanly into Pi, Claude Code, OpenCode, Codex, and Antigravity.
 - **Zero dependencies:** Pure Node.js >=20 ESM (`.mjs`) with no external npm packages.
 
 ## Quickstart
@@ -40,18 +40,17 @@ node scripts/install.mjs --runtime all --dry-run
 
 IDGAS models execution around four minimal primitives in `src/backend/`:
 
-- `spawn` — launch a task inline, in a git worktree, or via an external orchestrator
+- `spawn` — launch a task inline or in an isolated git worktree
 - `gate` — enforce a pass/fail check before advancing
 - `handoff` — transfer distilled context and next steps
 - `drop` — terminate or discard a stalled attempt
 
-Supported backends:
+IDGAS ships with two built-in backends and no external orchestrator dependency:
 
 - `inline` (default): single-session execution with zero external tools
-- `native-worktree`: lightweight `git worktree` helper using `execFile("git", ...)`
-- `orchest`: optional adapter for `the-orchest` CLI (gracefully unavailable if missing)
+- `native-worktree`: isolated `git worktree` backend with built-in BRIEF/STATUS/INBOX/REPORT channels, task store, and fresh-worker escalation
 
-See [the-orchest integration](integrations/the-orchest/README.md) and [tracker integration](integrations/tracker/README.md) for optional runtime connections.
+See [tracker integration](integrations/tracker/README.md) for optional runtime connections.
 
 ## Harness Adapters
 
@@ -62,7 +61,6 @@ See [the-orchest integration](integrations/the-orchest/README.md) and [tracker i
 | OpenCode | `opencode` | `slash-skill` | Yes | Yes | [adapter.json](adapters/opencode/adapter.json) |
 | Codex CLI | `codex` | `prompt-skill` | No | Yes | [adapter.json](adapters/codex/adapter.json) |
 | Antigravity (agy) | `antigravity` | `slash-skill` | Yes | Yes | [adapter.json](adapters/antigravity/adapter.json) |
-| Cursor | `cursor` | `rule-or-skill` | No | Yes | [adapter.json](adapters/cursor/adapter.json) |
 
 ## Scripts & Verification
 
