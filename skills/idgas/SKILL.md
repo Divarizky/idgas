@@ -14,6 +14,11 @@ Single-door router. Pick one playbook and one execution policy. Load only the ch
    - `interactive` — pause at clarification, design selection, and irreversible gates.
    - `autonomous` — proceed end-to-end without mid-task confirmation; stop only on irreversible actions, destructive schema/auth/billing changes, or missing user-facing decisions.
 
+## Global Rule: Reuse Before Writing
+
+- On any existing codebase, search existing symbols, helpers, and patterns before writing new code.
+- Write a new function or module only if none exists or extending the existing one would break module boundaries.
+
 ## Risk Triage
 
 | Signal | Risk | Playbook |
@@ -23,6 +28,7 @@ Single-door router. Pick one playbook and one execution policy. Load only the ch
 | Failing test, regression, runtime defect | Medium | `playbooks/bug-fix.md` |
 | Structure change, no behavior change | Medium | `playbooks/refactor.md` |
 | Divergent design, competing approaches | Medium–High | `playbooks/arena.md` |
+| Parallel coverage/slices across independent files or checks | Medium | `playbooks/swarm.md` |
 | Security, auth, schema, billing, high blast radius | High | `playbooks/panel-review.md` |
 | Pause, context limit, session transfer | Any | `playbooks/handoff.md` |
 | Final gate before commit/PR | Any | `playbooks/drop.md` |
@@ -54,3 +60,5 @@ Configure backend mappings via `/setup-idgas`.
 - `/idgas-help` — pick the right playbook and output a ready-to-run prompt.
 - `/unslop` — strip AI filler and alibi prose from READMEs, PR bodies, and reports.
 - `/verify-project` — scaffold a project-local verification skill and compact feature map.
+- `/explain` — read-only architecture explanation and reuse lookup on an existing codebase.
+- `/fix-rules` — audit recurring mistakes and promote enforcement into structure (types, lint, tests, gates).

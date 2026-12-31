@@ -25,6 +25,8 @@ node scripts/install.mjs --runtime all --dry-run
 
 ## Playbooks
 
+IDGAS ships with 9 playbooks under `skills/idgas/playbooks/`:
+
 | Playbook | Purpose |
 | :--- | :--- |
 | `sprint` | Time-boxed multi-step execution from scoped plan to verified diff |
@@ -32,9 +34,15 @@ node scripts/install.mjs --runtime all --dry-run
 | `bug-fix` | Reproduce, isolate root cause, apply minimal fix, verify |
 | `refactor` | Behavior-preserving structural cleanup with tests as guardrails |
 | `arena` | Run competing approaches or models and pick the winner on evidence |
+| `swarm` | Parallel coverage across independent slices with bounded worker briefs |
 | `panel-review` | Parallel multi-angle review of a diff before shipping |
 | `handoff` | Distill state, modified paths, and next steps into a clean transfer |
-| `drop` | Abort a stalled or polluted attempt cleanly before starting fresh |
+| `drop` | Final release gate before commit/PR (cleanup, hygiene, scan, HITL) |
+
+## Supporting Skills
+
+- `explain` — Read-only architecture and reuse lookup before editing an existing codebase.
+- `fix-rules` — Audit recurring mistakes and encode enforcement into types, lint rules, tests, or gates.
 
 ## Pluggable Backend Primitives
 
@@ -48,7 +56,7 @@ IDGAS models execution around four minimal primitives in `src/backend/`:
 IDGAS ships with two built-in backends and no external orchestrator dependency:
 
 - `inline` (default): single-session execution with zero external tools
-- `native-worktree`: isolated `git worktree` backend with built-in BRIEF/STATUS/INBOX/REPORT channels, task store, and fresh-worker escalation
+- `native-worktree`: isolated `git worktree` backend with built-in orchestration runtime in `src/orchestrator/` (BRIEF/STATUS/INBOX/REPORT channels, task store, and fresh-worker escalation)
 
 See [tracker integration](integrations/tracker/README.md) for optional runtime connections.
 

@@ -13,17 +13,17 @@ import {
   readChannelFile,
   validateTaskId,
   writeChannelFile,
-} from "../src/runtime/channel.mjs";
+} from "../src/orchestrator/channel.mjs";
 import {
   buildValidationFailureMessage,
   shouldEscalateFreshWorker,
-} from "../src/runtime/escalation.mjs";
+} from "../src/orchestrator/escalation.mjs";
 import {
   createTask,
   getTask,
   listTasks,
   updateTaskState,
-} from "../src/runtime/tasks.mjs";
+} from "../src/orchestrator/tasks.mjs";
 
 async function withTempDir(fn) {
   const dir = await mkdtemp(path.join(os.tmpdir(), "idgas-test-"));

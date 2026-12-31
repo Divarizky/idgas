@@ -21,6 +21,7 @@ Final report or PR body MUST be **40 lines or fewer** and use these exact headin
 
 ## What changed
 - `<path>`: <concise change>
+- Reuse check: <existing helper/pattern reused, or why a new one was required>
 
 ## Scope
 <what is intentionally excluded>

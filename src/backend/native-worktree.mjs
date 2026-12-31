@@ -4,13 +4,13 @@ import { promisify } from "node:util";
 import {
   initChannel,
   writeChannelFile,
-} from "../runtime/channel.mjs";
-import { buildValidationFailureMessage } from "../runtime/escalation.mjs";
+} from "../orchestrator/channel.mjs";
+import { buildValidationFailureMessage } from "../orchestrator/escalation.mjs";
 import {
   createTask,
   getTask,
   updateTaskState,
-} from "../runtime/tasks.mjs";
+} from "../orchestrator/tasks.mjs";
 
 const execFileAsync = promisify(execFile);
 

@@ -2,7 +2,7 @@
 
 Sembilan prinsip ringkas yang menjadi dasar keputusan di seluruh skill dev. Jika prinsip di sini berbenturan dengan detail skill, prinsip menang dan skill tersebut yang harus diperbaiki.
 
-1. **Laziness Protocol** — Pilih perubahan terkecil yang menyelesaikan masalah. Jangan menulis kode, file, atau abstraksi yang belum dibutuhkan; mulai dari solusi paling sederhana lalu naik hanya jika terbukti kurang.
+1. **Laziness Protocol (Reuse Before Writing)** — Pilih perubahan terkecil yang menyelesaikan masalah. Jangan menulis kode, file, atau abstraksi yang belum dibutuhkan; mulai dari solusi paling sederhana lalu naik hanya jika terbukti kurang. Pada codebase yang sudah ada, wajib periksa dulu fungsi, helper, atau pattern yang sudah ada sebelum menulis fungsi baru agar tidak menduplikasi kode.
 2. **Model the Domain & Boundary Discipline** — Pahami istilah, invariant, dan batas modul sebelum menyentuh kode. Perubahan harus jatuh di boundary yang benar; jangan menembus layer atau mencampur tanggung jawab.
 3. **Prove It Works** — Klaim selesai wajib disertai bukti nyata: test, build, atau reproduksi yang dijalankan dan outputnya diamati. Bukan asumsi, bukan "seharusnya lulus".
 4. **Fix Root Causes** — Perbaiki penyebab yang terbukti, bukan gejalanya. Tambal cepat tanpa akar yang jelas akan mengulang bug; telusuri sampai mekanisme kegagalan terverifikasi.
