@@ -11,6 +11,9 @@
     "contextWarningPct": 35,
     "contextCriticalPct": 25
   },
+  "maxConcurrentWorkers": 3,
+  "gateTimeoutSec": 300,
+  "securityBlockOn": "high",
   "backend": "inline",
   "availableBackends": [
     "inline",

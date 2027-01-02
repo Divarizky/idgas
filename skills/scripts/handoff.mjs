@@ -28,12 +28,29 @@ export function validateHandoff(data) {
     throw new Error('Handoff "attempts" must be a non-negative integer.');
   }
 
+  let eliminated = [];
+  if (data.eliminated !== undefined) {
+    if (!Array.isArray(data.eliminated)) {
+      throw new Error('Handoff "eliminated" must be an array.');
+    }
+    eliminated = data.eliminated.map((item, idx) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        throw new Error(`Handoff "eliminated[${idx}]" must be an object with hypothesis and evidence.`);
+      }
+      const hypothesis = typeof item.hypothesis === 'string' ? item.hypothesis.trim() : '';
+      const evidence = typeof item.evidence === 'string' ? item.evidence.trim() : '';
+      if (!hypothesis) throw new Error(`Handoff "eliminated[${idx}].hypothesis" must be a non-empty string.`);
+      if (!evidence) throw new Error(`Handoff "eliminated[${idx}].evidence" must be a non-empty string.`);
+      return { hypothesis, evidence };
+    });
+  }
+
   const updatedAt =
     typeof data.updatedAt === 'string' && data.updatedAt.trim()
       ? data.updatedAt.trim()
       : new Date().toISOString();
 
-  return { goal, status, branch, nextStep, lastErrorSignature, attempts, updatedAt };
+  return { goal, status, branch, nextStep, lastErrorSignature, attempts, eliminated, updatedAt };
 }
 
 export function writeHandoff(filePath = DEFAULT_HANDOFF_FILE, data) {

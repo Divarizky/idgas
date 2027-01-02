@@ -10,15 +10,19 @@
 2. **Evidence-Only Findings**
    - Require every finding to include:
      - Severity: `P0` (critical/exploit/data loss), `P1` (correctness/major regression), `P2` (minor/cleanup).
+     - Optional status label: `PRESENT_BEHAVIOR_UNVERIFIED` (code exists and is wired, behavior not yet exercised) or `coincidental_reliance` (passes by coincidence rather than enforced invariant).
      - Exact file and line reference.
      - **Repro command + actual output** proving the issue.
    - Reject speculative findings without reproducible evidence.
-3. **Loop 3 Escalation Rule**
+3. **Disposition & Accepted Risks Log**
+   - Assign every confirmed finding a disposition: `mitigate` (fix now), `accept` (known risk with owner + rationale), or `transfer` (external/follow-up ticket).
+   - Record `accept` entries in the **Accepted Risks Log** (file/rule, rationale, revisit trigger) so accepted risks do not resurface in later review rounds.
+4. **Loop 3 Escalation Rule**
    - If the panel surfaces **`2x` P0/P1** findings (or the same P0/P1 repeats across review rounds), **escalate immediately**: stop merging, surface the evidence to the user (or switch to `bug-fix.md` / `arena.md` to re-examine the design).
-4. **Resolve & Re-verify** (`gate`)
+5. **Resolve & Re-verify** (`gate`)
    - Fix confirmed P0/P1 findings with minimal diffs and re-run checks.
    - Re-review changed areas if any P0/P1 was fixed.
-5. **Drop** (`drop`)
+6. **Drop** (`drop`)
    - Execute `playbooks/drop.md`.
 
 ## Exit Criteria

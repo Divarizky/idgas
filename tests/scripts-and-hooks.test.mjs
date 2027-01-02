@@ -102,6 +102,7 @@ describe('handoff', () => {
         attempts: 1,
       });
       assert.equal(saved.goal, 'Ship phase 3');
+      assert.deepEqual(saved.eliminated, []);
       assert.ok(saved.updatedAt);
 
       const files = readdirSync(dir);
@@ -109,6 +110,18 @@ describe('handoff', () => {
 
       const loaded = readHandoff(file);
       assert.deepEqual(loaded, saved);
+
+      const withEliminated = writeHandoff(file, {
+        goal: 'Ship phase 3',
+        status: 'in_progress',
+        branch: 'main',
+        nextStep: 'Isolate root cause',
+        eliminated: [{ hypothesis: 'stale cache', evidence: 'repro fails with cache disabled' }],
+      });
+      assert.deepEqual(withEliminated.eliminated, [
+        { hypothesis: 'stale cache', evidence: 'repro fails with cache disabled' },
+      ]);
+      assert.throws(() => writeHandoff(file, { ...saved, eliminated: 'bad' }), /eliminated/);
 
       assert.throws(() => writeHandoff(file, { goal: '' }), /goal/);
       assert.equal(clearHandoff(file), true);

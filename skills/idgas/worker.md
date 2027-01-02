@@ -10,6 +10,7 @@ Mandatory operating contract for every subagent and worker spawned by `/idgas`.
 - **Read before edit.** Inspect the exact target files and callers before changing behavior.
 - **Cite principles sparingly.** Mention a rule from `skills/principles/PRINCIPLES.md` only when it actually changed a decision.
 - **Stay in scope.** Leave unrelated files, configs, and comments untouched.
+- **No decision-log injection.** `DECISIONS.tsv` is audit trail only — NOT for LLM consumption. Do not inject rejected options into worker prompts or context.
 
 ## Output Contract
 

@@ -23,5 +23,6 @@ Inspect the current repo and scaffold a minimal, project-local verification skil
      - Exact check commands (fast vs. full).
      - Compact feature map.
      - High-risk paths that should trigger `panel-review.md`.
+     - Finding labels: `PRESENT_BEHAVIOR_UNVERIFIED` (code exists and is wired, behavior not yet tested) and `coincidental_reliance` (passes by coincidence).
 5. **Verify Output**
    - Ensure no secrets, absolute personal paths, or stale placeholder commands are written.

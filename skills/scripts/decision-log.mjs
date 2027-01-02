@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+/**
+ * Audit trail only — NOT for LLM consumption.
+ * Do not inject rejected options from DECISIONS.tsv into worker prompts or context.
+ */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
