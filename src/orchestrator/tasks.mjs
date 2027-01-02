@@ -6,6 +6,7 @@ export const TASK_STATES = Object.freeze([
   "pending",
   "running",
   "blocked",
+  "done",
   "completed",
   "failed",
   "dropped",
@@ -13,9 +14,10 @@ export const TASK_STATES = Object.freeze([
 
 export const STATE_TRANSITIONS = Object.freeze({
   pending: Object.freeze(["running", "blocked", "dropped"]),
-  running: Object.freeze(["blocked", "completed", "failed", "dropped"]),
+  running: Object.freeze(["blocked", "done", "completed", "failed", "dropped"]),
   blocked: Object.freeze(["running", "failed", "dropped"]),
   failed: Object.freeze(["running", "dropped"]),
+  done: Object.freeze(["dropped"]),
   completed: Object.freeze([]),
   dropped: Object.freeze([]),
 });

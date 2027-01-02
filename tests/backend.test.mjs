@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -30,8 +32,18 @@ async function withTempDir(fn) {
   try {
     await fn(dir);
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   }
+}
+
+async function withTempGitRepo(fn) {
+  await withTempDir(async (dir) => {
+    execFileSync("git", ["init", "-b", "main"], { cwd: dir });
+    execFileSync("git", ["config", "user.name", "Test User"], { cwd: dir });
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: dir });
+    execFileSync("git", ["commit", "--allow-empty", "-m", "init"], { cwd: dir });
+    await fn(dir);
+  });
 }
 
 test("listBackends returns built-in backends only", () => {
@@ -193,5 +205,127 @@ test("native-worktree spawn creates task record and ZTP channel files", async ()
     await backend.handoff({ id: "feature-x", summary: "done" });
     const doneTask = await getTask("feature-x", { cwd });
     assert.equal(doneTask.state, "completed");
+  });
+});
+
+test("native-worktree spawn executes worker CLI and transitions to done", async () => {
+  await withTempGitRepo(async (cwd) => {
+    const backend = createBackend("native-worktree", { cwd });
+    const statusPath = path.join(cwd, ".idgas", "channels", "worker-ok", "STATUS");
+    const script = `const fs = require("node:fs"); console.log("worker-hello"); fs.writeFileSync(${JSON.stringify(statusPath)}, "done\\n", "utf8");`;
+
+    const res = await backend.spawn({
+      id: "worker-ok",
+      branch: "feat/worker-ok",
+      worktree: true,
+      brief: "# Worker OK\n",
+      command: process.execPath,
+      args: ["-e", script],
+      timeoutMs: 10000,
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.worktreeCreated, true);
+    assert.equal(res.worker.exitCode, 0);
+    assert.equal(res.worker.timedOut, false);
+    assert.equal(res.task.state, "done");
+    assert.equal(existsSync(res.worker.logPath), true);
+    assert.match(readFileSync(res.worker.logPath, "utf8"), /worker-hello/);
+  });
+});
+
+test("native-worktree gate runs gateCommands and returns GateVerdict pass/fail", async () => {
+  await withTempGitRepo(async (cwd) => {
+    const backend = createBackend("native-worktree", { cwd });
+
+    const pass = await backend.gate({
+      name: "unit-check",
+      gateCommands: [[process.execPath, "-e", "process.exit(0)"]],
+    });
+    assert.equal(pass.gate, "unit-check");
+    assert.equal(pass.outcome, "pass");
+    assert.equal(pass.block, false);
+    assert.equal(pass.ok, true);
+
+    const fail = await backend.gate({
+      name: "unit-check",
+      taskId: "t-fail",
+      gateCommands: [[process.execPath, "-e", "console.error('boom'); process.exit(1)"]],
+    });
+    assert.equal(fail.gate, "unit-check");
+    assert.equal(fail.outcome, "fail");
+    assert.equal(fail.block, true);
+    assert.equal(fail.ok, false);
+    assert.equal(fail.findings.length, 1);
+  });
+});
+
+test("native-worktree handoff writes and reads HANDOFF.json", async () => {
+  await withTempGitRepo(async (cwd) => {
+    const backend = createBackend("native-worktree", { cwd });
+
+    const written = await backend.handoff({
+      goal: "Ship runtime",
+      status: "in_progress",
+      branch: "main",
+      nextStep: "run tests",
+      attempts: 1,
+    });
+    assert.equal(written.ok, true);
+    assert.equal(existsSync(written.file), true);
+
+    const read = await backend.handoff({ mode: "read" });
+    assert.equal(read.ok, true);
+    assert.equal(read.handoff.goal, "Ship runtime");
+    assert.equal(read.handoff.status, "in_progress");
+    assert.equal(read.handoff.branch, "main");
+    assert.equal(read.handoff.nextStep, "run tests");
+    assert.equal(read.handoff.attempts, 1);
+  });
+});
+
+test("native-worktree drop guards confirm !== true and merges + cleans worktree when true", async () => {
+  await withTempGitRepo(async (cwd) => {
+    const backend = createBackend("native-worktree", { cwd });
+
+    const spawned = await backend.spawn({
+      id: "wt-merge",
+      branch: "feat/merge-me",
+      worktree: true,
+      brief: "# Merge test\n",
+    });
+    assert.equal(spawned.worktreeCreated, true);
+
+    execFileSync(
+      "git",
+      ["commit", "--allow-empty", "-m", "worktree commit"],
+      { cwd: spawned.path }
+    );
+
+    await assert.rejects(
+      () => backend.drop({ taskId: "wt-merge", branch: "feat/merge-me", baseBranch: "main" }),
+      /confirm: true/
+    );
+
+    const dropped = await backend.drop({
+      taskId: "wt-merge",
+      branch: "feat/merge-me",
+      baseBranch: "main",
+      confirm: true,
+      cleanupWorktree: true,
+    });
+    assert.equal(dropped.ok, true);
+    assert.equal(dropped.merged, true);
+    assert.equal(dropped.worktreeRemoved, true);
+    assert.equal(existsSync(spawned.path), false);
+
+    const taskAfter = await getTask("wt-merge", { cwd });
+    assert.equal(taskAfter.state, "dropped");
+
+    const logOut = execFileSync("git", ["log", "--oneline", "-n", "2"], {
+      cwd,
+      encoding: "utf8",
+    });
+    assert.match(logOut, /worktree commit/);
   });
 });
