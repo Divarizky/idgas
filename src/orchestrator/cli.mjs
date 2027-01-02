@@ -4,7 +4,7 @@ import path from "node:path";
 import { createNativeWorktreeBackend } from "../backend/native-worktree.mjs";
 import { initChannel, readChannel, validateTaskId } from "./channel.mjs";
 import { ackEvent, listEvents, steerTask } from "./events.mjs";
-import { collectGarbage } from "./gc.mjs";
+import { collectGarbage, reapOrphanProcesses } from "./gc.mjs";
 import { normalizeBranchName } from "./scope.mjs";
 import { createTask, getTask, listTasks } from "./tasks.mjs";
 
@@ -26,6 +26,7 @@ Commands:
   handoff <taskId>
   drop <taskId> [--confirm] [--base <branch>]
   gc [--apply]           Run garbage collection (default: dry-run)
+  reap [--apply]         Reap orphan/stale worker PID records (default: dry-run)
 `;
 
 function parseArgs(argv) {
@@ -278,6 +279,14 @@ async function main() {
     const result = await collectGarbage({ ...opts, dryRun });
     const mode = dryRun ? "dry-run" : "apply";
     printResult(result, `GC (${mode}) completed.`, asJson);
+    return;
+  }
+
+  if (cmd === "reap") {
+    const dryRun = !flags.apply;
+    const result = await reapOrphanProcesses({ rootDir: root, dryRun });
+    const mode = dryRun ? "dry-run" : "apply";
+    printResult(result, `Reap (${mode}) completed.`, asJson);
     return;
   }
 

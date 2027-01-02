@@ -1,6 +1,6 @@
 import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -13,7 +13,9 @@ import {
   steerTask,
   answerDecision,
 } from "../src/orchestrator/events.mjs";
-import { findStaleTasks, collectGarbage } from "../src/orchestrator/gc.mjs";
+import { findStaleTasks, collectGarbage, isProcessAlive, reapOrphanProcesses } from "../src/orchestrator/gc.mjs";
+import { getPidFilePath, spawnWorker } from "../src/orchestrator/runner.mjs";
+import { createTask, getTask, updateTaskState } from "../src/orchestrator/tasks.mjs";
 
 let tmpDir;
 
@@ -182,5 +184,100 @@ describe("gc.mjs", () => {
     } finally {
       rmSync(outsideDir, { recursive: true, force: true });
     }
+  });
+
+  it("isProcessAlive handles valid, dead, and invalid PIDs", () => {
+    assert.equal(isProcessAlive(process.pid), true);
+    assert.equal(isProcessAlive(-1), false);
+    assert.equal(isProcessAlive(0), false);
+    assert.equal(isProcessAlive(NaN), false);
+    assert.equal(isProcessAlive("123"), false);
+  });
+
+  it("reapOrphanProcesses classifies and reaps stale_record and orphan_alive", async () => {
+    const staleChan = path.join(tmpDir, ".idgas", "channels", "stale-task");
+    const aliveChan = path.join(tmpDir, ".idgas", "channels", "alive-task");
+    mkdirSync(staleChan, { recursive: true });
+    mkdirSync(aliveChan, { recursive: true });
+
+    const stalePidFile = getPidFilePath(staleChan);
+    const alivePidFile = getPidFilePath(aliveChan);
+
+    writeFileSync(
+      stalePidFile,
+      JSON.stringify({ taskId: "stale-task", pid: 11111, channelDir: staleChan })
+    );
+    writeFileSync(
+      alivePidFile,
+      JSON.stringify({ taskId: "alive-task", pid: 22222, channelDir: aliveChan })
+    );
+
+    await createTask({ id: "alive-task", title: "Alive task" }, { cwd: tmpDir });
+    await updateTaskState("alive-task", "running", { cwd: tmpDir });
+
+    const signals = [];
+    let alive22222 = true;
+    const isAliveFn = (pid) => (pid === 22222 ? alive22222 : false);
+    const killFn = (pid, sig) => {
+      signals.push({ pid, sig });
+      if (sig === "SIGKILL") alive22222 = false;
+    };
+
+    const dry = await reapOrphanProcesses({
+      rootDir: tmpDir,
+      dryRun: true,
+      graceMs: 0,
+      isAliveFn,
+      killFn,
+    });
+    assert.equal(dry.dryRun, true);
+    assert.equal(dry.inspected.length, 2);
+    assert.equal(dry.staleRecords.length, 1);
+    assert.equal(dry.orphanAlive.length, 1);
+    assert.equal(dry.reaped.length, 0);
+    assert.equal(signals.length, 0);
+    assert.equal(existsSync(stalePidFile), true);
+    assert.equal(existsSync(alivePidFile), true);
+
+    const real = await reapOrphanProcesses({
+      rootDir: tmpDir,
+      dryRun: false,
+      graceMs: 0,
+      isAliveFn,
+      killFn,
+    });
+    assert.equal(real.dryRun, false);
+    assert.equal(real.reaped.length, 2);
+    assert.equal(real.errors.length, 0);
+    assert.equal(existsSync(stalePidFile), false);
+    assert.equal(existsSync(alivePidFile), false);
+    assert.deepEqual(signals, [
+      { pid: 22222, sig: "SIGTERM" },
+      { pid: 22222, sig: "SIGKILL" },
+    ]);
+
+    const taskAfter = await getTask("alive-task", { cwd: tmpDir });
+    assert.equal(taskAfter.state, "failed");
+  });
+});
+
+describe("runner.mjs", () => {
+  it("writes worker.pid.json on spawn and removes it on exit", async () => {
+    const channelDir = path.join(tmpDir, ".idgas", "channels", "pid-test");
+    const pidFile = getPidFilePath(channelDir);
+    const res = await spawnWorker({
+      taskId: "pid-test",
+      cwd: tmpDir,
+      channelDir,
+      command: process.execPath,
+      args: [
+        "-e",
+        `const fs = require("node:fs"); console.log(fs.existsSync(${JSON.stringify(pidFile)}));`,
+      ],
+    });
+    assert.equal(res.exitCode, 0);
+    assert.equal(existsSync(pidFile), false);
+    const log = readFileSync(res.logPath, "utf8").trim();
+    assert.equal(log, "true");
   });
 });

@@ -1,11 +1,20 @@
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { validateTaskId } from "./channel.mjs";
+import { atomicWriteFile, validateTaskId } from "./channel.mjs";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 const KILL_GRACE_MS = 2_000;
+
+/**
+ * Return the path to the worker PID record file inside a channel directory.
+ * @param {string} channelDir
+ * @returns {string}
+ */
+export function getPidFilePath(channelDir) {
+  return path.join(path.resolve(channelDir), "worker.pid.json");
+}
 
 /**
  * Safely split a command string into executable + args without invoking a shell.
@@ -123,9 +132,11 @@ export async function spawnWorker({
     : path.join(path.resolve(cwd), ".idgas", "channels", safeId);
   await mkdir(resolvedChannelDir, { recursive: true });
   const logPath = path.join(resolvedChannelDir, "worker.log");
+  const pidFilePath = getPidFilePath(resolvedChannelDir);
 
   const logStream = createWriteStream(logPath, { flags: "a", encoding: "utf8" });
   const startedAt = Date.now();
+  const startedAtIso = new Date(startedAt).toISOString();
 
   return new Promise((resolve) => {
     let timedOut = false;
@@ -138,6 +149,25 @@ export async function spawnWorker({
       shell: false,
       stdio: ["ignore", "pipe", "pipe"],
     });
+
+    const pidWritePromise =
+      typeof child.pid === "number" && child.pid > 0
+        ? atomicWriteFile(
+            pidFilePath,
+            `${JSON.stringify(
+              {
+                taskId: safeId,
+                pid: child.pid,
+                command,
+                cwd: path.resolve(cwd),
+                startedAt: startedAtIso,
+                channelDir: resolvedChannelDir,
+              },
+              null,
+              2
+            )}\n`
+          ).catch(() => {})
+        : Promise.resolve();
 
     const timeoutTimer =
       typeof timeoutMs === "number" && timeoutMs > 0
@@ -160,15 +190,19 @@ export async function spawnWorker({
       if (timeoutTimer) clearTimeout(timeoutTimer);
       if (killTimer) clearTimeout(killTimer);
       const durationMs = Date.now() - startedAt;
-      logStream.end(() => {
-        resolve({
-          exitCode,
-          timedOut,
-          signal: signal ?? null,
-          durationMs,
-          logPath,
+      pidWritePromise
+        .then(() => rm(pidFilePath, { force: true }).catch(() => {}))
+        .finally(() => {
+          logStream.end(() => {
+            resolve({
+              exitCode,
+              timedOut,
+              signal: signal ?? null,
+              durationMs,
+              logPath,
+            });
+          });
         });
-      });
     }
 
     child.stdout?.on("data", (chunk) => {

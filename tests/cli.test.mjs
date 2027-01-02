@@ -35,6 +35,7 @@ test("--help prints usage", () => {
   assert.match(out, /task create/);
   assert.match(out, /events list/);
   assert.match(out, /gc \[--apply\]/);
+  assert.match(out, /reap \[--apply\]/);
 });
 
 test("task create, list, and show work with --json", () => {
@@ -89,4 +90,15 @@ test("gc defaults to dry-run", () => {
   const raw = runCli(["gc", "--root", tmpDir, "--json"]);
   const data = JSON.parse(raw);
   assert.ok(data && typeof data === "object");
+});
+
+test("reap defaults to dry-run and outputs JSON summary", () => {
+  const raw = runCli(["reap", "--root", tmpDir, "--json"]);
+  const data = JSON.parse(raw);
+  assert.equal(data.dryRun, true);
+  assert.ok(Array.isArray(data.inspected));
+  assert.ok(Array.isArray(data.staleRecords));
+  assert.ok(Array.isArray(data.orphanAlive));
+  assert.ok(Array.isArray(data.reaped));
+  assert.ok(Array.isArray(data.errors));
 });
