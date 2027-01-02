@@ -25,7 +25,7 @@ node scripts/install.mjs --runtime all --dry-run
 
 ## Playbooks
 
-IDGAS ships with 9 playbooks under `skills/idgas/playbooks/`:
+IDGAS ships with 10 playbooks under `skills/idgas/playbooks/`:
 
 | Playbook | Purpose |
 | :--- | :--- |
@@ -35,6 +35,7 @@ IDGAS ships with 9 playbooks under `skills/idgas/playbooks/`:
 | `refactor` | Behavior-preserving structural cleanup with tests as guardrails |
 | `arena` | Run competing approaches or models and pick the winner on evidence |
 | `swarm` | Parallel coverage across independent slices with bounded worker briefs |
+| `autopilot` | Unattended multi-task, multi-wave DAG execution with escalation and cleanup |
 | `panel-review` | Parallel multi-angle review of a diff before shipping |
 | `handoff` | Distill state, modified paths, and next steps into a clean transfer |
 | `drop` | Final release gate before commit/PR (cleanup, hygiene, scan, HITL) |

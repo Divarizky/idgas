@@ -29,6 +29,7 @@ Single-door router. Pick one playbook and one execution policy. Load only the ch
 | Structure change, no behavior change | Medium | `playbooks/refactor.md` |
 | Divergent design, competing approaches | Medium–High | `playbooks/arena.md` |
 | Parallel coverage/slices across independent files or checks | Medium | `playbooks/swarm.md` |
+| Unattended multi-task / multi-wave DAG run | Medium–High | `playbooks/autopilot.md` |
 | Security, auth, schema, billing, high blast radius | High | `playbooks/panel-review.md` |
 | Pause, context limit, session transfer | Any | `playbooks/handoff.md` |
 | Final gate before commit/PR | Any | `playbooks/drop.md` |

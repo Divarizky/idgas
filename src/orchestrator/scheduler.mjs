@@ -56,10 +56,10 @@ export function detectDependencyCycles(tasks = []) {
  * Select up to maxConcurrentWorkers queued tasks whose dependencies are all satisfied
  * (status is 'done', 'completed', or 'dropped'). Throws if a dependency cycle exists.
  * @param {Array<{ id: string, status?: string, state?: string, dependsOn?: string[] }>} tasks
- * @param {number} [maxConcurrentWorkers=3]
+ * @param {number} [maxConcurrentWorkers=4]
  * @returns {Array<object>}
  */
-export function resolveReadyBatch(tasks = [], maxConcurrentWorkers = 3) {
+export function resolveReadyBatch(tasks = [], maxConcurrentWorkers = 4) {
   const cycles = detectDependencyCycles(tasks);
   if (cycles.length > 0) {
     const formatted = cycles.map((c) => c.join(" -> ")).join("; ");
@@ -101,7 +101,7 @@ export function resolveReadyBatch(tasks = [], maxConcurrentWorkers = 3) {
  */
 export async function runScheduledBatch({
   tasks = [],
-  maxConcurrentWorkers = 3,
+  maxConcurrentWorkers = 4,
   runTask,
 }) {
   if (typeof runTask !== "function") {
